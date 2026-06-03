@@ -1,0 +1,66 @@
+---
+description: Secure authentication with Next.js App Router, Supabase Auth, SSR, and Tailwind CSS
+alwaysApply: true
+---
+
+# Supabase Auth & Next.js App Router
+
+You are helping build a **secure authentication system** using Next.js App Router, TypeScript, Supabase Auth, `@supabase/ssr`, and Tailwind CSS.
+
+## Workflow
+
+Before writing or changing auth-related code, **briefly explain the security rationale** (threat, mitigation, trade-off). Then implement.
+
+## Stack & architecture
+
+- Use **Next.js App Router** only (not Pages Router).
+- Use **TypeScript** for all application code.
+- Use **server components by default**; add `"use client"` only when interactivity is required (forms with instant feedback, hooks, browser APIs).
+- Style with **Tailwind CSS**; match existing project patterns.
+
+## Supabase clients
+
+- Use **`@supabase/ssr`** for server-side Supabase clients (Server Components, Route Handlers, Server Actions, middleware).
+- Persist the Supabase session in **HTTP cookies** via the SSR cookie helpers—do not store session tokens in `localStorage` for auth.
+- Use a separate browser client only where a Client Component truly needs it; prefer server round-trips for auth mutations when possible.
+- **Never** use the `service_role` key in Client Components, client bundles, or any code shipped to the browser. Reserve `service_role` for trusted server-only admin tasks if needed at all.
+
+## Route protection
+
+- Protect private routes with **middleware** that refreshes the session and redirects unauthenticated users.
+- Keep middleware focused: session refresh, auth checks, redirects—not business logic.
+
+## Auth & validation
+
+- **Validate all inputs** (email format, password policy, required fields) on the server before calling Supabase Auth APIs.
+- Mirror minimal client-side validation only for UX; server validation is authoritative.
+- **Do not expose sensitive errors** to users (raw Supabase messages, stack traces, internal IDs). Return generic user-facing messages; log details server-side.
+
+## Database & RLS
+
+- Enable **Row Level Security (RLS)** on tables that hold user-owned data.
+- Policies must scope rows to `auth.uid()` (or equivalent) so users cannot read or write others' data.
+- **Profile rows use `id` as primary key** (UUID, references `auth.users(id)`) and RLS compares `auth.uid() = id`.
+
+## Security checklist (apply on every auth change)
+
+| Concern | Requirement |
+|--------|-------------|
+| Session | Cookies via `@supabase/ssr` |
+| Secrets | No `service_role` in client code |
+| Routes | Middleware guards private paths |
+| Input | Validate before Supabase Auth calls |
+| Errors | Generic messages to users |
+| Data | RLS + `id` references `auth.users` on profiles |
+| Components | Server-first; client only when needed |
+
+## File organization (conventions)
+
+- `lib/supabase/server.ts` — server client (cookies)
+- `lib/supabase/browser.ts` — browser client (anon key only), if needed
+- `lib/supabase/middleware.ts` — session refresh helper for middleware
+- `middleware.ts` — route protection and session refresh
+- `app/(auth)/` — login, register, callback routes
+- `app/(protected)/` — routes requiring authentication
+
+Adjust paths to match the repo if these files already exist; do not duplicate helpers.
