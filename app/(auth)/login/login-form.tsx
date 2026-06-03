@@ -1,59 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import {
-  validateEmail,
-  validatePasswordRequired,
-} from "@/lib/auth/validation";
-import { createClient } from "@/lib/supabase/browser";
-
-const LOGIN_FAILED_MESSAGE = "Invalid email or password.";
+import { useActionState } from "react";
+import { signIn, type SignInState } from "@/app/actions/auth";
 
 export function LoginForm() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-
-    const formData = new FormData(event.currentTarget);
-    const email = formData.get("email");
-    const password = formData.get("password");
-
-    const emailError = validateEmail(email);
-    if (emailError) {
-      setError(emailError);
-      return;
-    }
-    const passwordError = validatePasswordRequired(password);
-    if (passwordError) {
-      setError(passwordError);
-      return;
-    }
-
-    setPending(true);
-    const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: String(email).trim(),
-      password: String(password),
-    });
-
-    if (signInError) {
-      console.error("[auth.login]", signInError.message);
-      setError(LOGIN_FAILED_MESSAGE);
-      setPending(false);
-      return;
-    }
-
-    router.push("/dashboard");
-    router.refresh();
-  }
+  const [state, formAction, pending] = useActionState(signIn, {});
 
   return (
-    <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4">
+    <form action={formAction} className="flex w-full flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <label htmlFor="email" className="text-sm font-medium text-zinc-700">
           Email
@@ -80,12 +34,12 @@ export function LoginForm() {
           className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 outline-none ring-zinc-400 focus:ring-2"
         />
       </div>
-      {error ? (
+      {state.error ? (
         <p
           role="alert"
           className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
         >
-          {error}
+          {state.error}
         </p>
       ) : null}
       <button

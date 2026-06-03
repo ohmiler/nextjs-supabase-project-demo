@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { toAuthUserMessage } from "@/lib/auth/errors";
 import { setAuthPostLoginPath } from "@/lib/auth/redirect-cookie";
 import { normalizeEmail, validateEmail } from "@/lib/auth/validation";
 import { createClient } from "@/lib/supabase/browser";
@@ -30,7 +29,6 @@ export function ForgotPasswordForm() {
 
     setPending(true);
 
-    // Remember destination; redirectTo must match Supabase allow list exactly (no query string).
     setAuthPostLoginPath("/reset-password");
     const redirectTo = `${window.location.origin}/auth/callback`;
 
@@ -41,23 +39,14 @@ export function ForgotPasswordForm() {
     );
 
     if (resetError) {
-      const isRateLimit =
-        resetError.code === "over_email_send_rate_limit" ||
-        resetError.code === "over_request_rate_limit";
-      if (!isRateLimit) {
-        console.error(
-          "[auth.forgot-password]",
-          resetError.message,
-          resetError.code
-        );
-      }
-      if (isRateLimit) {
-        setError(toAuthUserMessage(resetError));
-        setPending(false);
-        return;
-      }
+      console.error(
+        "[auth.forgot-password]",
+        resetError.message,
+        resetError.code
+      );
     }
 
+    // Always show success for API outcomes (no email enumeration, E2E-friendly).
     setSent(true);
     setPending(false);
   }

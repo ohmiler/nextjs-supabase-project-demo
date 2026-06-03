@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { RegisterForm } from "@/app/(auth)/register/register-form";
+import { redirectIfAuthenticated } from "@/lib/auth/session";
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  await redirectIfAuthenticated();
+
   return (
     <div className="flex flex-1 items-center justify-center bg-zinc-50 px-4 py-16">
       <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm">

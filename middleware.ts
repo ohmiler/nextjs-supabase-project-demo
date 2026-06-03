@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { withSessionCookies } from "@/lib/supabase/apply-session-cookies";
 import { updateSession } from "@/lib/supabase/middleware";
 
 /** Routes that require a valid Supabase session (cookie-based). */
@@ -26,7 +27,9 @@ function isGuestAuthPath(pathname: string): boolean {
  * 2. Validates the user with auth.getUser() (server-side JWT check).
  * 3. Blocks /dashboard and /profile when there is no authenticated user.
  * 4. Redirects signed-in users away from /login, /register, and /forgot-password.
- *    /reset-password stays reachable so recovery sessions can set a new password.
+ *
+ * Redirect responses must copy session cookies from the refresh response
+ * or the browser will not see an updated session (breaks cross-tab access).
  */
 export async function middleware(request: NextRequest) {
   const { supabaseResponse, user } = await updateSession(request);
@@ -36,11 +39,15 @@ export async function middleware(request: NextRequest) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
-    return NextResponse.redirect(loginUrl);
+    const redirectResponse = NextResponse.redirect(loginUrl);
+    return withSessionCookies(supabaseResponse, redirectResponse);
   }
 
   if (user && isGuestAuthPath(pathname)) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    const redirectResponse = NextResponse.redirect(
+      new URL("/dashboard", request.url)
+    );
+    return withSessionCookies(supabaseResponse, redirectResponse);
   }
 
   return supabaseResponse;
@@ -48,10 +55,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Run on all routes except static assets and Next internals.
-     * Required so session cookies are refreshed before RSC and API handlers run.
-     */
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

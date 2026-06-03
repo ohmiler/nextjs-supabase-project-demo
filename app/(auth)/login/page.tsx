@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LoginForm } from "@/app/(auth)/login/login-form";
+import { redirectIfAuthenticated } from "@/lib/auth/session";
 
 type LoginPageProps = {
   searchParams: Promise<{ error?: string }>;
@@ -13,6 +14,8 @@ const CALLBACK_ERRORS: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
+  await redirectIfAuthenticated();
+
   const params = await searchParams;
   const callbackMessage = params.error
     ? CALLBACK_ERRORS[params.error]

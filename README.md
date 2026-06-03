@@ -62,6 +62,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Product requirements
+
+See [docs/PRD.md](docs/PRD.md) for goals, user stories, acceptance criteria, and roadmap.
+
 ## Manual testing
 
 See [docs/MANUAL_TEST_CHECKLIST.md](docs/MANUAL_TEST_CHECKLIST.md) for register, login, middleware, logout, RLS, and cross-user isolation checks.
